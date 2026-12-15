@@ -1,7 +1,12 @@
 
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { PerfilResponseDto } from './dto/perfil-response.dto';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { PerfilResponseDto } from './dto/perfil-response.dto.js';
+import { Rol } from '../generated/prisma/enums.js';
 
 @Injectable()
 export class UsuariosService {
@@ -26,5 +31,27 @@ export class UsuariosService {
     }
 
     return usuario;
+  }
+
+  async listarUsuarios(rol?: string) {
+    if (rol && !Object.values(Rol).some((value) => value === rol)) {
+      throw new BadRequestException('El rol indicado no es válido');
+    }
+
+    return this.prisma.usuario.findMany({
+      where: rol ? { rol: rol as Rol } : undefined,
+      select: {
+        id: true,
+        nombre: true,
+        email: true,
+        rol: true,
+        activo: true,
+        created_at: true,
+        updated_at: true,
+      },
+      orderBy: {
+        id: 'asc',
+      },
+    });
   }
 }

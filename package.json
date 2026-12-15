@@ -6,6 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
+    "db:seed": "tsx --env-file=.env prisma/seed.ts",
     "build": "pnpm run prisma:generate && nest build",
     "prisma:generate": "prisma generate --config prisma7.config.ts",
     "deploy": "nest deploy",
@@ -65,6 +66,7 @@
     "ts-loader": "^9.5.2",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.2"
   }
 }
