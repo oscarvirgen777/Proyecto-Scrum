@@ -1,0 +1,137 @@
+// Cliente de Prisma generado dentro de src/generated/prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// PostgreSQL. La URL de conexión está configurada en prisma7.config.ts.
+datasource db {
+  provider = "postgresql"
+}
+
+// Roles permitidos para los usuarios.
+enum Rol {
+  ADMIN
+  AGENTE
+  EMPLEADO
+}
+
+// Estados permitidos para los tickets.
+enum EstadoTicket {
+  ABIERTO
+  EN_PROCESO
+  RESUELTO
+  CERRADO
+}
+
+// Prioridades permitidas para los tickets.
+enum Prioridad {
+  BAJA
+  MEDIA
+  ALTA
+  URGENTE
+}
+
+model Usuario {
+  id            Int      @id @default(autoincrement())
+  nombre        String   @db.VarChar(100)
+  email         String   @unique @db.VarChar(255)
+  password_hash String   @db.VarChar(255)
+  rol           Rol
+  activo        Boolean
+  created_at    DateTime @db.Timestamp(3)
+  updated_at    DateTime @updatedAt @db.Timestamp(3)
+
+  // Tickets que este usuario creó.
+  ticketsCreados Ticket[] @relation("TicketCreador")
+
+  // Tickets que tiene asignados como agente.
+  ticketsAsignados Ticket[] @relation("TicketAgente")
+
+  // Comentarios escritos por este usuario.
+  comentarios Comentario[]
+
+  // Notificaciones recibidas por este usuario.
+  notificaciones Notificacion[]
+
+  @@map("usuarios")
+}
+
+model Categoria {
+  id          Int      @id @default(autoincrement())
+  orden       Int
+  nombre      String   @db.VarChar(100)
+  descripcion String?  @db.VarChar(255)
+  created_at  DateTime @db.Timestamp(3)
+
+  // Tickets que pertenecen a esta categoría.
+  tickets Ticket[]
+
+  @@map("categorias")
+}
+
+model Ticket {
+  id           Int          @id @default(autoincrement())
+  titulo       String       @db.VarChar(200)
+  descripcion  String       @db.Text
+  estado       EstadoTicket
+  prioridad    Prioridad
+  categoria_id Int
+  usuario_id   Int
+  agente_id    Int?
+  created_at   DateTime     @db.Timestamp(3)
+  updated_at   DateTime     @updatedAt @db.Timestamp(3)
+  resolved_at  DateTime?    @db.Timestamp(3)
+  closed_at    DateTime?    @db.Timestamp(3)
+
+  // Categoría a la que pertenece el ticket.
+  categoria Categoria @relation(fields: [categoria_id], references: [id])
+
+  // Usuario que creó el ticket.
+  usuario Usuario @relation("TicketCreador", fields: [usuario_id], references: [id])
+
+  // Agente asignado. Puede ser nulo.
+  agente Usuario? @relation("TicketAgente", fields: [agente_id], references: [id])
+
+  // Comentarios asociados al ticket.
+  comentarios Comentario[]
+
+  // Notificaciones relacionadas con el ticket.
+  notificaciones Notificacion[]
+
+  @@map("tickets")
+}
+
+model Comentario {
+  id         Int      @id @default(autoincrement())
+  ticket_id  Int
+  usuario_id Int
+  contenido  String   @db.Text
+  created_at DateTime @db.Timestamp(3)
+
+  // Ticket al que pertenece el comentario.
+  ticket Ticket @relation(fields: [ticket_id], references: [id])
+
+  // Usuario que escribió el comentario.
+  usuario Usuario @relation(fields: [usuario_id], references: [id])
+
+  @@map("comentarios")
+}
+
+model Notificacion {
+  id         Int      @id @default(autoincrement())
+  usuario_id Int
+  ticket_id  Int?
+  tipo       String   @db.VarChar(50)
+  mensaje    String   @db.VarChar(255)
+  leido      Boolean
+  created_at DateTime @db.Timestamp(3)
+
+  // Usuario que recibe la notificación.
+  usuario Usuario @relation(fields: [usuario_id], references: [id])
+
+  // Ticket relacionado. Puede ser nulo.
+  ticket Ticket? @relation(fields: [ticket_id], references: [id])
+
+  @@map("notificaciones")
+}
