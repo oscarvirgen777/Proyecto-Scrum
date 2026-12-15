@@ -1,18 +1,5 @@
-import { IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { PartialType } from "@nestjs/swagger";
+import { CreateCategoriaDto } from "./crear-categoria.dto";
 
-export class ActualizarCategoriaDto {
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  orden?: number;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  nombre?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  descripcion?: string;
-}
+export class UpdateCategoriaDto extends PartialType(CreateCategoriaDto) {}

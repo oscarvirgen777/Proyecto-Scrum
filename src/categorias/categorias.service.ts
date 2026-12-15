@@ -1,28 +1,38 @@
+
 import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+
 import { PrismaService } from '../prisma/prisma.service.js';
-import { ActualizarCategoriaDto } from './dto/actualizar-categoria.dto.js';
-import { CrearCategoriaDto } from './dto/crear-categoria.dto.js';
+
+import { UpdateCategoriaDto } from './dto/actualizar-categoria.dto.js';
+import { CreateCategoriaDto } from './dto/crear-categoria.dto.js';
 
 @Injectable()
 export class CategoriasService {
   constructor(private readonly prisma: PrismaService) {}
 
   listar() {
-    return this.prisma.categoria.findMany({ orderBy: { orden: 'asc' } });
+    return this.prisma.categoria.findMany({
+      orderBy: { orden: 'asc' },
+    });
   }
 
-  async crear(datos: CrearCategoriaDto) {
+  async crear(datos: CreateCategoriaDto) {
     const nombre = datos.nombre.trim();
+
     const existente = await this.prisma.categoria.findFirst({
-      where: { nombre: { equals: nombre, mode: 'insensitive' } },
+      where: {
+        nombre: { equals: nombre, mode: 'insensitive' },
+      },
     });
 
     if (existente) {
-      throw new ConflictException('Ya existe una categoría con ese nombre');
+      throw new ConflictException(
+        'Ya existe una categoría con ese nombre',
+      );
     }
 
     return this.prisma.categoria.create({
@@ -30,25 +40,33 @@ export class CategoriasService {
     });
   }
 
-  async actualizar(id: number, datos: ActualizarCategoriaDto) {
+  async actualizar(id: number, datos: UpdateCategoriaDto) {
     await this.buscarPorId(id);
 
     if (datos.nombre) {
       const existente = await this.prisma.categoria.findFirst({
         where: {
-          nombre: { equals: datos.nombre.trim(), mode: 'insensitive' },
+          nombre: {
+            equals: datos.nombre.trim(),
+            mode: 'insensitive',
+          },
           NOT: { id },
         },
       });
 
       if (existente) {
-        throw new ConflictException('Ya existe una categoría con ese nombre');
+        throw new ConflictException(
+          'Ya existe una categoría con ese nombre',
+        );
       }
 
       datos.nombre = datos.nombre.trim();
     }
 
-    return this.prisma.categoria.update({ where: { id }, data: datos });
+    return this.prisma.categoria.update({
+      where: { id },
+      data: datos,
+    });
   }
 
   async eliminar(id: number) {
@@ -64,11 +82,15 @@ export class CategoriasService {
       );
     }
 
-    return this.prisma.categoria.delete({ where: { id } });
+    return this.prisma.categoria.delete({
+      where: { id },
+    });
   }
 
   private async buscarPorId(id: number) {
-    const categoria = await this.prisma.categoria.findUnique({ where: { id } });
+    const categoria = await this.prisma.categoria.findUnique({
+      where: { id },
+    });
 
     if (!categoria) {
       throw new NotFoundException('La categoría no existe');
