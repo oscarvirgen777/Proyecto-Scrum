@@ -1,13 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { Rol } from '../generated/prisma/enums.js';
 
 @Injectable()
 export class TicketsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listarPropios(usuarioId: number) {
+  listarVisibles(usuarioId: number, rol: Rol) {
     return this.prisma.ticket.findMany({
-      where: { usuario_id: usuarioId },
+      where: rol === Rol.EMPLEADO ? { usuario_id: usuarioId } : undefined,
       include: {
         categoria: true,
         usuario: { select: { id: true, nombre: true, email: true } },
@@ -17,9 +18,10 @@ export class TicketsService {
     });
   }
 
-  async consultarPropio(id: number, usuarioId: number) {
+  async consultarVisible(id: number, usuarioId: number, rol: Rol) {
     const ticket = await this.prisma.ticket.findFirst({
-      where: { id, usuario_id: usuarioId },
+      where:
+        rol === Rol.EMPLEADO ? { id, usuario_id: usuarioId } : { id },
       include: {
         categoria: true,
         usuario: { select: { id: true, nombre: true, email: true } },
@@ -28,7 +30,7 @@ export class TicketsService {
     });
 
     if (!ticket) {
-      throw new NotFoundException('El ticket no existe o no te pertenece');
+      throw new NotFoundException('El ticket no existe o no está disponible');
     }
 
     return ticket;

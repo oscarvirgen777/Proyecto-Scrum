@@ -10,8 +10,9 @@ import type { Request } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { TicketsService } from './tickets.service.js';
+import { Rol } from '../generated/prisma/enums.js';
 
-type AuthenticatedRequest = Request & { user: { id: number } };
+type AuthenticatedRequest = Request & { user: { id: number; role: Rol } };
 
 @ApiTags('tickets')
 @ApiBearerAuth()
@@ -21,15 +22,19 @@ export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
 
   @Get()
-  listarPropios(@Req() req: AuthenticatedRequest) {
-    return this.ticketsService.listarPropios(req.user.id);
+  listarVisibles(@Req() req: AuthenticatedRequest) {
+    return this.ticketsService.listarVisibles(req.user.id, req.user.role);
   }
 
   @Get(':id')
-  consultarPropio(
+  consultarVisible(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.ticketsService.consultarPropio(id, req.user.id);
+    return this.ticketsService.consultarVisible(
+      id,
+      req.user.id,
+      req.user.role,
+    );
   }
 }
