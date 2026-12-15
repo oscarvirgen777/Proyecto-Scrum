@@ -1,42 +1,15 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-import * as bcrypt from 'bcrypt';
-import { CrearUsuarioDto } from './dto/crear-usuario.dto';
+
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { PerfilResponseDto } from './dto/perfil-response.dto';
 
 @Injectable()
 export class UsuariosService {
-  private readonly prisma: PrismaClient;
+  constructor(private readonly prisma: PrismaService) {}
 
-  constructor() {
-    const adapter = new PrismaPg({
-      connectionString: process.env.DATABASE_URL,
-    });
-    this.prisma = new PrismaClient({ adapter });
-  }
-
-  async crearUsuario(datos: CrearUsuarioDto) {
-    const email = datos.email.toLowerCase().trim();
-
-    const usuarioExistente = await this.prisma.usuario.findUnique({
-      where: { email },
-    });
-
-    if (usuarioExistente) {
-      throw new ConflictException('El correo ya está registrado');
-    }
-
-    const password_hash = await bcrypt.hash(datos.password, 10);
-
-    return this.prisma.usuario.create({
-      data: {
-        nombre: datos.nombre,
-        email,
-        password_hash,
-        rol: datos.rol,
-        activo: true,
-        created_at: new Date(),
-      },
+  async consultarPerfil(userId: number): Promise<PerfilResponseDto> {
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id: userId },
       select: {
         id: true,
         nombre: true,
@@ -47,5 +20,11 @@ export class UsuariosService {
         updated_at: true,
       },
     });
+
+    if (!usuario) {
+      throw new NotFoundException('El usuario no existe');
+    }
+
+    return usuario;
   }
 }
