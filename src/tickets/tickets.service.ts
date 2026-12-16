@@ -71,54 +71,57 @@ export class TicketsService {
     return ticket;
   }
 
-  async cambiarEstado(id: number, datos: CambiarEstadoTicketDto) {
-    const ticket = await this.buscarPorId(id);
+  
+async cambiarEstado(id: number, datos: CambiarEstadoTicketDto) {
+  const ticket = await this.buscarPorId(id);
 
-    const transicionesPermitidas: Record<string, EstadoTicket[]> = {
-      [EstadoTicket.ABIERTO]: [EstadoTicket.EN_PROCESO],
-      [EstadoTicket.EN_PROCESO]: [EstadoTicket.RESUELTO],
-      [EstadoTicket.RESUELTO]: [EstadoTicket.CERRADO],
-      [EstadoTicket.CERRADO]: [],
-    };
+  const transicionesPermitidas: Record<string, EstadoTicket[]> = {
+    [EstadoTicket.ABIERTO]: [EstadoTicket.EN_PROCESO],
+    [EstadoTicket.EN_PROCESO]: [EstadoTicket.RESUELTO],
+    [EstadoTicket.RESUELTO]: [EstadoTicket.CERRADO],
+    [EstadoTicket.CERRADO]: [],
+  };
 
-    const permitidos = transicionesPermitidas[ticket.estado] ?? [];
+  const permitidos = transicionesPermitidas[ticket.estado] ?? [];
 
-    if (!permitidos.includes(datos.estado)) {
-      throw new BadRequestException(
-        `No se permite cambiar el estado de ${ticket.estado} a ${datos.estado}`,
-      );
-    }
-
-    const ahora = new Date();
-
-    // 1. Guardamos el cambio en Prisma e incluimos al usuario creador para obtener su email
-    const ticketActualizado = await this.prisma.ticket.update({
-      where: { id },
-      data: {
-        estado: datos.estado,
-        ...(datos.estado === EstadoTicket.RESUELTO && {
-          resolved_at: ahora,
-        }),
-        ...(datos.estado === EstadoTicket.CERRADO && {
-          closed_at: ahora,
-        }),
-      },
-      include: {
-        usuario: { select: { email: true } },
-      },
-    });
-
-    // 2. Enviamos la notificación solo al creador (si falla, no rompe el flujo)
-    if (ticketActualizado.usuario?.email) {
-      await this.notificacionesService.notificarCambioEstado(
-        ticketActualizado.usuario.email,
-        ticketActualizado.titulo,
-        ticketActualizado.estado,
-      );
-    }
-
-    return ticketActualizado;
+  if (!permitidos.includes(datos.estado)) {
+    throw new BadRequestException(
+      `No se permite cambiar el estado de ${ticket.estado} a ${datos.estado}`,
+    );
   }
+
+  const ahora = new Date();
+
+  // 1. Primero guardamos el cambio de estado.
+  const ticketActualizado = await this.prisma.ticket.update({
+    where: { id },
+    data: {
+      estado: datos.estado,
+      updated_at: ahora,
+      ...(datos.estado === EstadoTicket.RESUELTO && {
+        resolved_at: ahora,
+      }),
+      ...(datos.estado === EstadoTicket.CERRADO && {
+        closed_at: ahora,
+      }),
+    },
+  });
+
+  // 2. Después intentamos notificar al creador.
+  try {
+    this.notificacionesService.notificarCambioEstado(
+      ticketActualizado.usuario_id,
+      ticketActualizado.id,
+      ticketActualizado.titulo,
+      ticketActualizado.estado,
+    );
+  } catch (error) {
+    // Un fallo de notificación no cancela la actualización.
+  }
+
+  return ticketActualizado;
+}
+
 
   async asignarAgente(id: number, datos: AsignarTicketDto) {
     await this.buscarPorId(id);
