@@ -7,6 +7,6 @@ import { NotificacionesModule } from '../notificaciones/notificaciones.module.js
   imports: [NotificacionesModule],
   controllers: [TicketsController],
   providers: [TicketsService],
-  exports: [TicketsService]
+  exports: [TicketsService],
 })
 export class TicketsModule {}
