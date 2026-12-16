@@ -110,10 +110,12 @@ export class TicketsService {
 
     // 2. Enviamos la notificación solo al creador (si falla, no rompe el flujo)
     if (ticketActualizado.usuario?.email) {
-      await this.notificacionesService.notificarCambioEstado(
-        ticketActualizado.usuario.email,
-        ticketActualizado.titulo,
-        ticketActualizado.estado,
+      await  this.notificacionesService.notificarCambioEstado(
+      ticketActualizado.usuario_id,
+      ticketActualizado.id,
+      ticketActualizado.titulo,
+      ticketActualizado.estado,
+     
       );
     }
 
