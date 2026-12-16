@@ -8,6 +8,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
 import { CategoriasModule } from './categorias/categorias.module.js';
 import { TicketsModule } from './tickets/tickets.module.js';
 import { NotificacionesModule } from './notificaciones/notificaciones.module.js';
+import { ComentariosModule } from './comentarios/comentarios.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -17,6 +18,7 @@ import { NotificacionesModule } from './notificaciones/notificaciones.module.js'
     CategoriasModule,
     TicketsModule,
     NotificacionesModule,
+    ComentariosModule,
   ],
   controllers: [AppController],
   providers: [AppService],

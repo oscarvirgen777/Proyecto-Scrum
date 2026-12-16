@@ -6,6 +6,7 @@ import {
 } from '@nestjs/websockets';
 import { Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
+import { JwtService } from '@nestjs/jwt';
 
 @WebSocketGateway({
   cors: { origin: '*' },
@@ -18,18 +19,62 @@ export class NotificacionesGateway
 
   private readonly logger = new Logger(NotificacionesGateway.name);
 
-  handleConnection(client: Socket) {
-    const userId = client.handshake.query.userId;
-    if (userId) {
-      const room = `usuario_${userId}`;
-      client.join(room);
-      this.logger.log(`Cliente ${client.id} conectado a la sala ${room}`);
+    constructor(private readonly jwtService: JwtService) {}
+
+  async handleConnection(client: Socket): Promise<void> {
+    this.logger.log(
+  `Nueva conexión: ${client.id} | Auth: ${JSON.stringify(client.handshake.auth)} | Query: ${JSON.stringify(client.handshake.query)}`,
+);
+    try {
+      // Obtener el token enviado durante la conexión
+      const authorization = client.handshake.headers.authorization;
+
+      const token =
+        client.handshake.auth?.token ||
+        (typeof authorization === 'string'
+          ? authorization.replace(/^Bearer\s+/i, '')
+          : undefined);
+
+      if (!token || typeof token !== 'string') {
+        this.logger.warn('Conexión rechazada: falta el token JWT');
+        client.disconnect(true);
+        return;
+      }
+
+      // Validar el token
+      const payload = await this.jwtService.verifyAsync(token);
+
+      // Obtener el ID real desde el JWT
+      const usuarioId = Number(payload.sub);
+
+      if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+        this.logger.warn('Conexión rechazada: ID de usuario inválido');
+        client.disconnect(true);
+        return;
+      }
+
+      // Unir al usuario a su sala privada
+      const room = `usuario_${usuarioId}`;
+
+      await client.join(room);
+
+      this.logger.log(
+        `Usuario ${usuarioId} conectado a la sala ${room}`,
+      );
+    } catch (error) {
+      this.logger.warn('Conexión rechazada: token JWT inválido');
+      this.logger.error(
+  `Error de autenticación: ${error instanceof Error ? error.message : String(error)}`,
+);
+      client.disconnect(true);
     }
   }
 
-  handleDisconnect(client: Socket) {
+  handleDisconnect(client: Socket): void {
     this.logger.log(`Cliente desconectado: ${client.id}`);
   }
+
+
 
   // Método reutilizable para cualquier tipo de evento
   enviarAUsuario(usuarioId: number, evento: string, payload: unknown): void {
