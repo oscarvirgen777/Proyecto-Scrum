@@ -1,40 +1,27 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseIntPipe,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
-import type { Request } from 'express';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
-import { TicketsService } from './tickets.service.js';
-import { Rol } from '../generated/prisma/enums.js';
+import { Controller,Post, Body, Request} from '@nestjs/common'
+import { TicketsService } from './tickets.service.js'
+import { CreateTicketsDto } from './DTO/create.tickets.dto.js'
+import { updateTicketsDto } from './DTO/update.tickets.dto.js'
+import { UseGuards } from '@nestjs/common'
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js'
+import { RolesGuard } from '../auth/guards/roles.guard.js'
+import { Roles } from '../auth/dto/roles.decorator.js'
+import { ApiOperation, ApiTags } from '@nestjs/swagger'
+import { ApiBearerAuth } from '@nestjs/swagger'
 
-type AuthenticatedRequest = Request & { user: { id: number; role: Rol } };
+
 
 @ApiTags('tickets')
 @ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('tickets')
-@UseGuards(JwtAuthGuard)
 export class TicketsController {
-  constructor(private readonly ticketsService: TicketsService) {}
+  constructor(private readonly ticketsService: TicketsService) {} 
 
-  @Get()
-  listarVisibles(@Req() req: AuthenticatedRequest) {
-    return this.ticketsService.listarVisibles(req.user.id, req.user.role);
-  }
-
-  @Get(':id')
-  consultarVisible(
-    @Param('id', ParseIntPipe) id: number,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.ticketsService.consultarVisible(
-      id,
-      req.user.id,
-      req.user.role,
-    );
-  }
+@Post()
+@UseGuards(JwtAuthGuard)
+create(@Body() createTicketDto: CreateTicketDto, @Request() req: { user:{id: number}},
+) {
+  return this.ticketsService.create(createTicketDto, req.user.id);
 }
+ }

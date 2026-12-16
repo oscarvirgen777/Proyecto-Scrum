@@ -1,38 +1,28 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { Rol } from '../generated/prisma/enums.js';
+import { CreateTicketDto } from './DTO/create.ticket.dto.js';
+import { updateTicketDto } from './DTO/update.ticket.dto.js';
+import { EstadoTicket } from '../generated/prisma/enums.js';
 
 @Injectable()
 export class TicketsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {} 
 
-  listarVisibles(usuarioId: number, rol: Rol) {
-    return this.prisma.ticket.findMany({
-      where: rol === Rol.EMPLEADO ? { usuario_id: usuarioId } : undefined,
-      include: {
-        categoria: true,
-        usuario: { select: { id: true, nombre: true, email: true } },
-        agente: { select: { id: true, nombre: true, email: true } },
-      },
-      orderBy: { created_at: 'desc' },
-    });
-  }
+async create(createTicketDto: CreateTicketDto, usuario_id: number){
+    const categoria = await this.prisma.categoria.findUnique({
+        where: {id: createTicketDto.categoriaId} 
+    })
+    if (!categoria) {
+  throw new NotFoundException('La categoría no existe');
+}
+return this.prisma.ticket.create({
+    data: {
+        ... createTicketDto,
+        usuario_id,
+        estado: EstadoTicket.ABIERTO
 
-  async consultarVisible(id: number, usuarioId: number, rol: Rol) {
-    const ticket = await this.prisma.ticket.findFirst({
-      where:
-        rol === Rol.EMPLEADO ? { id, usuario_id: usuarioId } : { id },
-      include: {
-        categoria: true,
-        usuario: { select: { id: true, nombre: true, email: true } },
-        agente: { select: { id: true, nombre: true, email: true } },
-      },
-    });
-
-    if (!ticket) {
-      throw new NotFoundException('El ticket no existe o no está disponible');
     }
+})
+}
 
-    return ticket;
-  }
 }
