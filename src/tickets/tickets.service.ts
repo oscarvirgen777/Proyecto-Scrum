@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CreateTicketDto } from './DTO/create.ticket.dto.js';
-import { updateTicketDto } from './DTO/update.ticket.dto.js';
+import { CreateTicketDto } from './dto/create-ticket.dto.js';
+import { UpdateTicketDto } from './dto/update-ticket.dto.js';
 import { EstadoTicket } from '../generated/prisma/enums.js';
 
 @Injectable()
@@ -17,9 +17,14 @@ async create(createTicketDto: CreateTicketDto, usuario_id: number){
 }
 return this.prisma.ticket.create({
     data: {
-        ... createTicketDto,
+        titulo: createTicketDto.titulo,
+        descripcion: createTicketDto.descripcion,
+        prioridad: createTicketDto.prioridad,
+        categoria_id: createTicketDto.categoriaId,
         usuario_id,
-        estado: EstadoTicket.ABIERTO
+        estado: EstadoTicket.ABIERTO,
+        created_at: new Date(),
+        updated_at: new Date(),
 
     }
 })

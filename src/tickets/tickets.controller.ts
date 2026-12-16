@@ -1,13 +1,18 @@
-import { Controller,Post, Body, Request} from '@nestjs/common'
+import { Controller,
+  Post,
+   Body,
+    Request,
+    UseGuards,
+} from '@nestjs/common'
 import { TicketsService } from './tickets.service.js'
-import { CreateTicketsDto } from './DTO/create.tickets.dto.js'
-import { updateTicketsDto } from './DTO/update.tickets.dto.js'
-import { UseGuards } from '@nestjs/common'
+import { CreateTicketDto } from './dto/create-ticket.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js'
+import { UpdateTicketDto } from './dto/update-ticket.dto.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js'
 import { Roles } from '../auth/dto/roles.decorator.js'
-import { ApiOperation, ApiTags } from '@nestjs/swagger'
-import { ApiBearerAuth } from '@nestjs/swagger'
+import { ApiOperation,
+         ApiTags,
+         ApiBearerAuth } from '@nestjs/swagger'
 
 
 
