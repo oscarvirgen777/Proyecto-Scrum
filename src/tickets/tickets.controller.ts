@@ -1,17 +1,15 @@
-
 import {
-  Req,
-  Get,
   Body,
   Controller,
+  Get,
   Param,
   ParseIntPipe,
   Patch,
   Post,
+  Req,
   Request,
   UseGuards,
 } from '@nestjs/common';
-
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -24,20 +22,21 @@ import { Roles } from '../auth/dto/roles.decorator.js';
 import { Rol } from '../generated/prisma/enums.js';
 
 import { TicketsService } from './tickets.service.js';
-
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
 import { CambiarEstadoTicketDto } from './dto/cambiar-estado-ticket.dto.js';
 import { AsignarTicketDto } from './dto/asignar-ticket.dto.js';
+
 interface AuthenticatedRequest {
   user: {
     id: number;
     rol: string;
   };
 }
+
 @ApiTags('tickets')
 @ApiBearerAuth()
 @Controller('tickets')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
 
@@ -52,8 +51,8 @@ export class TicketsController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.ticketsService.consultarPropio(id, req.user.id);
-  
   }
+
   @Post()
   @Roles(Rol.ADMIN, Rol.AGENTE, Rol.EMPLEADO)
   @ApiOperation({ summary: 'Crear un ticket' })

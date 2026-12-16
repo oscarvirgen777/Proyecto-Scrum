@@ -6,19 +6,41 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
-import {
-  EstadoTicket,
-  Rol,
-} from '../generated/prisma/enums.js';
-
+import { NotificacionesService } from '../notificaciones/notificaciones.service.js';
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
 import { CambiarEstadoTicketDto } from './dto/cambiar-estado-ticket.dto.js';
 import { AsignarTicketDto } from './dto/asignar-ticket.dto.js';
+import { EstadoTicket, Rol } from '../generated/prisma/enums.js';
 
 @Injectable()
 export class TicketsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificacionesService: NotificacionesService,
+  ) {}
 
+  async create(createTicketDto: CreateTicketDto, usuario_id: number) {
+    const categoria = await this.prisma.categoria.findUnique({
+      where: { id: createTicketDto.categoriaId },
+    });
+
+    if (!categoria) {
+      throw new NotFoundException('La categoría no existe');
+    }
+
+    return this.prisma.ticket.create({
+      data: {
+        titulo: createTicketDto.titulo,
+        descripcion: createTicketDto.descripcion,
+        prioridad: createTicketDto.prioridad,
+        categoria_id: createTicketDto.categoriaId,
+        usuario_id,
+        estado: EstadoTicket.ABIERTO,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+    });
+  }
 
   listarPropios(usuarioId: number) {
     return this.prisma.ticket.findMany({
@@ -49,25 +71,6 @@ export class TicketsService {
     return ticket;
   }
 
-  async create(datos: CreateTicketDto, usuario_id: number) {
-    const categoria = await this.prisma.categoria.findUnique({
-      where: { id: datos.categoria_id },
-    });
-
-    if (!categoria) {
-      throw new NotFoundException('La categoría no existe');
-    }
-
-    return this.prisma.ticket.create({
-      data: {
-        ...datos,
-        usuario_id,
-        estado: EstadoTicket.ABIERTO,
-        created_at: new Date(),
-      },
-    });
-  }
-
   async cambiarEstado(id: number, datos: CambiarEstadoTicketDto) {
     const ticket = await this.buscarPorId(id);
 
@@ -88,7 +91,8 @@ export class TicketsService {
 
     const ahora = new Date();
 
-    return this.prisma.ticket.update({
+    // 1. Guardamos el cambio en Prisma e incluimos al usuario creador para obtener su email
+    const ticketActualizado = await this.prisma.ticket.update({
       where: { id },
       data: {
         estado: datos.estado,
@@ -99,7 +103,21 @@ export class TicketsService {
           closed_at: ahora,
         }),
       },
+      include: {
+        usuario: { select: { email: true } },
+      },
     });
+
+    // 2. Enviamos la notificación solo al creador (si falla, no rompe el flujo)
+    if (ticketActualizado.usuario?.email) {
+      await this.notificacionesService.notificarCambioEstado(
+        ticketActualizado.usuario.email,
+        ticketActualizado.titulo,
+        ticketActualizado.estado,
+      );
+    }
+
+    return ticketActualizado;
   }
 
   async asignarAgente(id: number, datos: AsignarTicketDto) {

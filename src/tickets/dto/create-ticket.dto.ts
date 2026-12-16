@@ -1,4 +1,3 @@
-
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsEnum,
@@ -6,31 +5,26 @@ import {
   IsNotEmpty,
   IsString,
   MaxLength,
-  MinLength,
 } from 'class-validator';
 import { Prioridad } from '../../generated/prisma/enums.js';
 
 export class CreateTicketDto {
-  @ApiProperty({ example: 'No funciona mi computadora' })
+  @ApiProperty({ example: 'Problema con el equipo' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  titulo!: string;
+  titulo: string;
 
-  @ApiProperty({
-    example: 'La computadora no enciende desde esta mañana.',
-  })
+  @ApiProperty({ example: 'El equipo no enciende correctamente' })
   @IsString()
   @IsNotEmpty()
-  @MinLength(10)
-  descripcion!: string;
+  descripcion: string;
 
   @ApiProperty({ enum: Prioridad, example: Prioridad.MEDIA })
   @IsEnum(Prioridad)
-  prioridad!: Prioridad;
+  prioridad: Prioridad;
 
   @ApiProperty({ example: 1 })
   @IsInt()
-  @IsNotEmpty()
-  categoria_id!: number;
+  categoriaId: number;
 }
