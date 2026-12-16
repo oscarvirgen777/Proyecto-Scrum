@@ -1,8 +1,10 @@
 import { Module } from "@nestjs/common";
-import { NotificacionesService } from "./notificaciones.service.js";
-import { NotificacionesGateway } from "./notificaciones.gateway.js";
+import { AuthModule } from "../auth/auth.module";
+import { NotificacionesService } from "./notificaciones.service";
+import { NotificacionesGateway } from "./notificaciones.gateway";
 
 @Module({
+    imports: [AuthModule],
     providers: [NotificacionesService, NotificacionesGateway],
     exports: [NotificacionesService],
 })
