@@ -12,7 +12,7 @@ import { NotificacionesService } from '../notificaciones/notificaciones.service.
 
 type UsuarioActual = {
   id: number;
-  rol: Rol;
+  role: Rol;
 };
 
 @Injectable()
@@ -43,7 +43,7 @@ export class ComentariosService {
     }
 
     if (
-      usuario.rol === Rol.EMPLEADO &&
+      usuario.role === Rol.EMPLEADO &&
       ticket.usuario_id !== usuario.id
     ) {
       throw new ForbiddenException(
@@ -87,7 +87,7 @@ export class ComentariosService {
 
     // 3. Notificar después de guardar el comentario.
     // El servicio de notificaciones maneja sus propios errores.
-    this.notificacionesService.notificarNuevoComentario({
+   await this.notificacionesService.notificarNuevoComentario({
       ticketId: ticket.id,
       tituloTicket: ticket.titulo,
       creadorId: ticket.usuario_id,

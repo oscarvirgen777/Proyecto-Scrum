@@ -42,6 +42,12 @@ async function main() {
       email: 'empleado@helpdesk.com',
       rol: Rol.EMPLEADO,
     },
+    {
+      nombre: 'Empleado de prueba 2',
+      email: 'empleado123@helpdesk.com',
+      rol: Rol.EMPLEADO,
+      
+    },
   ];
 
   for (const usuario of usuarios) {

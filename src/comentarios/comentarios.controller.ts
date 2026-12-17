@@ -33,17 +33,20 @@ export class ComentariosController {
   crear(
     @Param('ticketId', ParseIntPipe) ticketId: number,
     @Body() datos: CreateComentarioDto,
-    @Request() req: { user: { id: number; rol: Rol } },
+    @Request() req: { user: { id: number; role: Rol } },
   ) {
     return this.comentariosService.crear(ticketId, datos, req.user);
   }
 
   @Get()
   @Roles(Rol.ADMIN, Rol.AGENTE, Rol.EMPLEADO)
+  listarpropios(@Param('ticketId', ParseIntPipe) ticketId: number, @Request() req: { user: { id: number; role: Rol } }) {
+    return this.comentariosService.listarPorTicket(ticketId, req.user);
+  }
   @ApiOperation({ summary: 'Ver el historial de comentarios de un ticket' })
   listar(
     @Param('ticketId', ParseIntPipe) ticketId: number,
-    @Request() req: { user: { id: number; rol: Rol } },
+    @Request() req: { user: { id: number; role: Rol } },
   ) {
     return this.comentariosService.listarPorTicket(ticketId, req.user);
   }

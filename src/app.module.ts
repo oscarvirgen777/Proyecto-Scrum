@@ -9,6 +9,8 @@ import { CategoriasModule } from './categorias/categorias.module.js';
 import { TicketsModule } from './tickets/tickets.module.js';
 import { NotificacionesModule } from './notificaciones/notificaciones.module.js';
 import { ComentariosModule } from './comentarios/comentarios.module.js';
+import { MetricasModule } from './metricas/metricas.module.js';
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -19,6 +21,7 @@ import { ComentariosModule } from './comentarios/comentarios.module.js';
     TicketsModule,
     NotificacionesModule,
     ComentariosModule,
+    MetricasModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -41,6 +41,15 @@ export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
 
   @Get()
+  @Roles (Rol.ADMIN, Rol.AGENTE)
+  @ApiOperation({ summary: 'Listar todos los tickets' })
+  listartodos() {
+    return this.ticketsService.listartodos();
+  }
+
+  @Get('propios')
+  @Roles(Rol.ADMIN, Rol.AGENTE, Rol.EMPLEADO)
+  @ApiOperation({ summary: 'Listar tickets propios del usuario autenticado' })
   listarPropios(@Req() req: AuthenticatedRequest) {
     return this.ticketsService.listarPropios(req.user.id);
   }
@@ -64,7 +73,7 @@ export class TicketsController {
   }
 
   @Patch(':id/estado')
-  @Roles(Rol.AGENTE)
+  @Roles(Rol.AGENTE, Rol.ADMIN)
   @ApiOperation({ summary: 'Cambiar el estado de un ticket' })
   cambiarEstado(
     @Param('id', ParseIntPipe) id: number,
@@ -74,7 +83,7 @@ export class TicketsController {
   }
 
   @Patch(':id/asignar')
-  @Roles(Rol.ADMIN)
+  @Roles(Rol.ADMIN, Rol.AGENTE)
   @ApiOperation({ summary: 'Asignar un ticket a un agente' })
   asignarAgente(
     @Param('id', ParseIntPipe) id: number,

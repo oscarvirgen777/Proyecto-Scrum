@@ -41,6 +41,16 @@ export class TicketsService {
       },
     });
   }
+  async listartodos() {
+    return this.prisma.ticket.findMany({
+      include: {
+        categoria: true,
+        usuario: { select: { id: true, nombre: true, email: true } },
+        agente: { select: { id: true, nombre: true, email: true } },
+      },
+      orderBy: { created_at: 'desc' },
+    });
+  }
 
   listarPropios(usuarioId: number) {
     return this.prisma.ticket.findMany({
